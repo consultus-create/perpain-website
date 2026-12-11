@@ -13,7 +13,7 @@ A responsive, dark black-and-gold website led by the Per Pain tree logo, with:
 
 - **Pages:** Home, About, Services, Our Approach, Contact, Payment Success, Checkout Cancelled, Booking, Privacy Policy, Terms & Conditions, Refund & Cancellation Policy, and a custom 404
 - **Stripe Checkout:** one-time payments for all four services. Prices are set on the server, the payment is checked with Stripe on the server, and webhook events aren't processed twice
-- **Google Calendar booking:** the booking link appears only after a confirmed payment, and each service can have its own link
+- **Google Calendar booking:** every "Book a Consultation" button opens the booking calendar, and the "Schedule Your Session" step after payment uses it too ([calendar.app.google/6dJRuZ9phK7dJyZFA](https://calendar.app.google/6dJRuZ9phK7dJyZFA)). Each service can have its own link
 - **Contact form:** checked in the browser and on the server, with spam protection (hidden trap field, minimum time to submit, limit per visitor), sent by SMTP email
 - **SEO:** a unique title and description for each page, Open Graph tags, a canonical link, `sitemap.xml` and `robots.txt`
 - **Motion:** slow background drift, floating gold specks in the top section, and a shine and glow on buttons. All of it turns off for visitors who prefer reduced motion
@@ -29,7 +29,7 @@ A responsive, dark black-and-gold website led by the Per Pain tree logo, with:
 
 ### Contact
 
-📞 (855) 736-4328 · ✉️ consultus@perpainsolutions.com
+📞 (855) 736-4328 · ✉️ consultus@perpainsolutions.com · 📅 [Book a consultation](https://calendar.app.google/6dJRuZ9phK7dJyZFA)
 
 ---
 
@@ -59,7 +59,9 @@ A responsive, dark black-and-gold website led by the Per Pain tree logo, with:
 │   ├── js/main.js
 │   ├── assets/             # Logo and background images
 │   ├── robots.txt  sitemap.xml
-├── scripts/build_pages.py  # Generates all HTML pages from shared templates
+├── scripts/
+│   ├── build_pages.py      # Generates all HTML pages from shared templates
+│   └── build_single_file.py # Bundles the site into static-preview/index.html
 ├── static-preview/index.html  # Single-file preview (GitHub Pages friendly)
 ├── data/                   # Runtime data (git-ignored): webhook log, saved messages
 └── docs/
@@ -90,7 +92,7 @@ Use `npm run dev` to restart the server automatically when files change.
 | `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` for testing, `sk_live_…` for real payments) |
 | `STRIPE_PUBLISHABLE_KEY` | Stripe publishable key |
 | `STRIPE_WEBHOOK_SECRET` | Webhook signing secret (`whsec_…`) |
-| `BOOKING_URL_DEFAULT` | Google Calendar booking page used for all services |
+| `BOOKING_URL_DEFAULT` | Google Calendar booking page for all services (default: `https://calendar.app.google/6dJRuZ9phK7dJyZFA`) |
 | `BOOKING_URL_STRATEGY` / `_BUSINESS` / `_30DAY` / `_90DAY` | Optional booking link for each service |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` | Email delivery for the contact form |
 | `CONTACT_TO` / `CONTACT_FROM` | Address that receives messages, and the sender address |
@@ -104,12 +106,14 @@ Use `npm run dev` to restart the server automatically when files change.
 All pages are generated from **`scripts/build_pages.py`**, which holds the shared menu, footer, SEO tags and page content.
 
 ```bash
-python3 scripts/build_pages.py
+python3 scripts/build_pages.py        # rebuild every page in public/
+python3 scripts/build_single_file.py  # rebuild the single-file static-preview/index.html
 ```
 
 - **Styles:** `public/css/styles.css` (colour variables are at the top)
 - **Prices:** change them in both `server.js` (`SERVICES`, the amounts actually charged) and `scripts/build_pages.py` (the prices shown on the pages)
 - **Logo:** `public/assets/logo.jpg` and `logo-square.jpg`
+- **Booking link:** change the link in `scripts/build_pages.py` (search for `calendar.app.google`), the default in `server.js`, and `BOOKING_URL_DEFAULT`
 
 ---
 
@@ -125,6 +129,8 @@ Stripe → POST /api/stripe/webhook (signature checked; each event recorded once
 
 The success page shows the booking link only when Stripe reports the payment as `paid`. Payment and scheduling are separate steps, and an appointment is confirmed only by Google Calendar.
 
+**Booking without payment:** the "Book a Consultation" buttons in the menu, the hero, the closing section and the Contact page go straight to the Google Calendar booking page, with no payment first. The paid services, including the $150 Strategy Consultation, go through Stripe checkout on the Services page.
+
 Test card: `4242 4242 4242 4242`, any future expiry date and any CVC.
 
 ---
@@ -137,7 +143,13 @@ See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for step-by-step hosting, Strip
 
 ### GitHub Pages (preview only)
 
-`static-preview/index.html` is a self-contained, single-file version of the site, suitable for a design preview on GitHub Pages. Checkout and the contact form **don't work** there, because they need the Node server.
+`static-preview/index.html` is a self-contained, single-file version of the site, with all pages, styles and images built in. To publish it:
+
+1. In the repository, open **Settings → Pages**.
+2. Set the source to the main branch and the `/static-preview` folder (or copy `index.html` to the repository root and use `/ (root)`).
+3. Save. GitHub gives you a `https://<account>.github.io/<repo>/` link.
+
+Booking buttons work there because they link to Google Calendar. Stripe checkout and the contact form **don't**, because they need the Node server, so the checkout buttons ask visitors to call or email instead.
 
 ---
 
